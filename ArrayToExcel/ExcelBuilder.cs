@@ -188,7 +188,7 @@ public class ExcelBuilder
         headerRow.Append(columns.Select((x, i) => new Cell
         {
             CellReference = GetColReference(i) + "1",
-            CellValue = new CellValue(x.Name),
+            CellValue = new CellValue(CellDefault.NormCellText(x.Name)),
             DataType = CellValues.String,
             StyleIndex = Styles.Header,
         }));

@@ -10,6 +10,13 @@ public static partial class Extensions
     public static void ToExcel(this DataSet dataSet, Stream stream, Action<DataTable, SchemaBuilder<DataRow>>? schema = null)
     {
         var tables = dataSet.Tables.AsEnumerable().ToList();
+
+        if (tables.Count == 0)
+        {
+            ExcelBuilder.Build(stream, new object[0]);
+            return;
+        }
+
         ToExcel(tables.First(), stream, builder =>
         {
             foreach (var table in tables.Skip(1))

@@ -57,6 +57,8 @@ public class CellDefault(object? value) : ICellValue
     }
 
     static readonly HashSet<Type> _numericTypes = [
+        typeof(byte),
+        typeof(sbyte),
         typeof(short),
         typeof(ushort),
         typeof(int),
