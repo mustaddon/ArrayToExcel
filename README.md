@@ -20,6 +20,15 @@ Result:
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example1.png)
 
 
+### Write directly to a stream
+```C#
+using var stream = File.Create("export.xlsx");
+items.ToExcel(stream);
+```
+
+Rows are written incrementally to the stream, avoiding buffering the entire worksheet in memory.
+
+
 ### Example 2: Rename sheet and columns
 ```C#
 var excel = items.ToExcel(schema => schema

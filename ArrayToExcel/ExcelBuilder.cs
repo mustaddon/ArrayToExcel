@@ -49,10 +49,6 @@ public class ExcelBuilder
             sheetId++;
 
             var worksheetPart = workbookpart.AddNewPart<WorksheetPart>();
-            var worksheet = worksheetPart.Worksheet = new();
-            var dimension = worksheet.SheetDimension = new() { Reference = "A1" };
-            var cols = worksheet.AppendChild(new Columns());
-            var sheetData = worksheet.AppendChild(new SheetData());
 
             var sheet = new Sheet()
             {
@@ -64,19 +60,36 @@ public class ExcelBuilder
             sheetNames.Add(sheet.Name.Value ?? string.Empty);
             sheets.AppendChild(sheet);
 
-            if (sheetSchema.Columns.Count == 0)
+            using (var writer = OpenXmlWriter.Create(worksheetPart))
             {
-                cols.AppendChild(new Column() { Min = 1, Max = 1, BestFit = true });
-                continue;
+                writer.WriteStartElement(new Worksheet());
+                writer.WriteStartElement(new Columns());
+
+                if (sheetSchema.Columns.Count == 0)
+                {
+                    writer.WriteElement(new Column() { Min = 1, Max = 1, BestFit = true });
+                    writer.WriteEndElement();
+                    writer.WriteStartElement(new SheetData());
+                    writer.WriteEndElement();
+                    writer.WriteEndElement();
+                    continue;
+                }
+
+                foreach (var column in sheetSchema.Columns.Select((x, i) => new Column() { Min = (uint)(i + 1), Max = (uint)(i + 1), Width = x.Width, CustomWidth = true, BestFit = true }))
+                    writer.WriteElement(column);
+
+                writer.WriteEndElement();
+                writer.WriteStartElement(new SheetData());
+                foreach (var row in GetRows(sheetSchema))
+                    writer.WriteElement(row);
+                writer.WriteEndElement();
+
+                var lastColumn = GetColReference(sheetSchema.Columns.Count - 1);
+                writer.WriteElement(new AutoFilter() { Reference = $"A1:{lastColumn}1" });
+                writer.WriteEndElement();
+
+                definedNames.AppendChild(new DefinedName($"'{sheet.Name.Value!.Replace("'", "''")}'!$A$1:${lastColumn}$1") { Name = "_xlnm._FilterDatabase", LocalSheetId = sheetId - 1, Hidden = true });
             }
-
-            cols.Append(sheetSchema.Columns.Select((x, i) => new Column() { Min = (uint)(i + 1), Max = (uint)(i + 1), Width = x.Width, CustomWidth = true, BestFit = true }));
-
-            sheetData.Append(GetRows(sheetSchema));
-
-            dimension.Reference = $"A1:{GetColReference(sheetSchema.Columns.Count - 1)}{sheetData.ChildElements.Count}";
-            worksheet.AppendChild(new AutoFilter() { Reference = $"A1:{GetColReference(sheetSchema.Columns.Count - 1)}1" });
-            definedNames.AppendChild(new DefinedName($"'{sheet.Name.Value!.Replace("'", "''")}'!$A$1:${GetColReference(sheetSchema.Columns.Count - 1)}$1") { Name = "_xlnm._FilterDatabase", LocalSheetId = sheetId - 1, Hidden = true });
         }
 
         workbook.Save();
