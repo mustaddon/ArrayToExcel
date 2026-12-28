@@ -11,5 +11,7 @@ internal class ColumnSchema
     public Func<object, object?>? Value;
 
     public const uint DefaultWidth = 20;
+
+    internal static Func<object, object?> DefaultValue = x => x;
 }
 

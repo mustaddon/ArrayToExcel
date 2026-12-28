@@ -9,11 +9,13 @@ public static partial class Extensions
 {
     public static void ToExcel(this DataSet dataSet, Stream stream, Action<DataTable, SchemaBuilder<DataRow>>? schema = null)
     {
+        if(dataSet == null) throw new ArgumentNullException(nameof(dataSet));
+
         var tables = dataSet.Tables.AsEnumerable().ToList();
 
         if (tables.Count == 0)
         {
-            ExcelBuilder.Build(stream, new object[0]);
+            ExcelBuilder.Build(stream, Array.Empty<object>());
             return;
         }
 
@@ -27,13 +29,13 @@ public static partial class Extensions
     }
 
     public static byte[] ToExcel(this DataSet dataSet, Action<DataTable, SchemaBuilder<DataRow>>? schema = null)
-        => ToExcelStream(dataSet, schema).ToArray();
+    {
+        using var ms = ToExcelStream(dataSet, schema);
+        return ms.ToArray();
+    }
 
     public static MemoryStream ToExcelStream(this DataSet dataSet, Action<DataTable, SchemaBuilder<DataRow>>? schema = null)
     {
-        var ms = new MemoryStream();
-        ToExcel(dataSet, ms, schema);
-        ms.Position = 0;
-        return ms;
+        return ExcelBuilder.BuildStream(ms => ToExcel(dataSet, ms, schema));
     }
 }

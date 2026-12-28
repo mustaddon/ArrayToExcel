@@ -15,7 +15,7 @@ namespace ArrayToExcel
             Schema = new($"Sheet{(parentChilds?.Count + 2) ?? 1}", DefaultColumns(items), items);
         }
 
-        private bool _defaultCols = true;
+        internal bool DefaultCols = true;
 
         internal SheetSchema Schema { get; }
         internal List<SheetSchema> Childs { get; }
@@ -81,12 +81,24 @@ namespace ArrayToExcel
             return this;
         }
 
+        public SchemaBuilder<T> ClearColumns()
+        {
+            Schema.Columns.Clear();
+            return this;
+        }
+
+        public SchemaBuilder<T> KeepDefaultColumns()
+        {
+            DefaultCols = false;
+            return this;
+        }
+
         public SchemaBuilder<T> AddColumn(string name, Func<T, object?> value, uint width = ColumnSchema.DefaultWidth)
         {
-            if (_defaultCols)
+            if (DefaultCols)
             {
                 Schema.Columns.Clear();
-                _defaultCols = false;
+                DefaultCols = false;
             }
 
             Schema.Columns.Add(new()
@@ -110,6 +122,7 @@ namespace ArrayToExcel
         private static List<ColumnSchema> DefaultColumns(IEnumerable items)
         {
             var type = items.GetType().GetElementTypeExt() ?? typeof(T);
+            List<ColumnSchema> result;
 
             if (type == typeof(object))
             {
@@ -134,13 +147,13 @@ namespace ArrayToExcel
                     .ToList() ?? [];
             }
 
+            result = [];
+
             if (typeof(IDictionary).IsAssignableFrom(type))
             {
                 var enumerator = items.GetEnumerator();
                 enumerator.MoveNext();
                 var dict = (enumerator.Current as IDictionary)?.GetEnumerator();
-
-                var result = new List<ColumnSchema>();
 
                 if(dict != null)
                     while (dict.MoveNext() == true)
@@ -160,15 +173,24 @@ namespace ArrayToExcel
                 return result;
             }
 
-            return type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
-                .Where(x => (x is PropertyInfo prop && prop.CanRead) || x is FieldInfo)
-                .Select(member => new ColumnSchema
+            if (type is not ICellValue && !type.IsPrimitiveExt())
+                result = [.. type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
+                    .Where(x => (x is PropertyInfo prop && prop.CanRead) || x is FieldInfo)
+                    .Select(member => new ColumnSchema
+                    {
+                        Member = member,
+                        Name = member.Name,
+                        Value = new(x => (member as PropertyInfo)?.GetValue(x) ?? (member as FieldInfo)?.GetValue(x)),
+                    })];
+
+            if (result.Count == 0)
+                result.Add(new()
                 {
-                    Member = member,
-                    Name = member.Name,
-                    Value = new(x => (member as PropertyInfo)?.GetValue(x) ?? (member as FieldInfo)?.GetValue(x)),
-                })
-                .ToList();
+                    Name = "Value",
+                    Value = ColumnSchema.DefaultValue,
+                });
+
+            return result;
         }
 
     }

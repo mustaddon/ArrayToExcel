@@ -8,27 +8,40 @@ namespace ArrayToExcel;
 public static partial class Extensions
 {
     public static void ToExcel(this DataTable dataTable, Stream stream, Action<SchemaBuilder<DataRow>>? schema = null)
-        => ExcelBuilder.Build(stream, dataTable.Rows.AsEnumerable(), b => dataTable.SchemaBuilder(b, schema));
+    { 
+        if(dataTable == null) throw new ArgumentNullException(nameof(dataTable));
+
+        ExcelBuilder.Build(stream, dataTable.Rows.AsEnumerable(), DataTableSchema(dataTable, schema));
+    }
 
     public static byte[] ToExcel(this DataTable dataTable, Action<SchemaBuilder<DataRow>>? schema = null)
-        => ToExcelStream(dataTable, schema).ToArray();
+    {
+        using var ms = ToExcelStream(dataTable, schema);
+        return ms.ToArray();
+    }
 
     public static MemoryStream ToExcelStream(this DataTable dataTable, Action<SchemaBuilder<DataRow>>? schema = null)
-        => ExcelBuilder.Build(dataTable.Rows.AsEnumerable(), b => dataTable.SchemaBuilder(b, schema));
+    {
+        return ExcelBuilder.BuildStream(ms => ToExcel(dataTable, ms, schema));
+    }
 
     public static SchemaBuilder<T> AddSheet<T>(this SchemaBuilder<T> builder, DataTable dataTable, Action<SchemaBuilder<DataRow>>? schema = null)
-        => builder.AddSheet(dataTable.Rows.AsEnumerable(), b => dataTable.SchemaBuilder(b, schema));
-
-
-    private static void SchemaBuilder(this DataTable dataTable, SchemaBuilder<DataRow> builder, Action<SchemaBuilder<DataRow>>? schema)
     {
-        if (!string.IsNullOrWhiteSpace(dataTable.TableName))
-            builder.SheetName(dataTable.TableName);
+        return builder.AddSheet(dataTable.Rows.AsEnumerable(), DataTableSchema(dataTable, schema));
+    }
 
-        foreach (DataColumn col in dataTable.Columns)
-            builder.AddColumn(col.ColumnName, x => x[col]);
+    private static Action<SchemaBuilder<DataRow>> DataTableSchema(DataTable dataTable, Action<SchemaBuilder<DataRow>>? schema)
+    {
+        return builder =>
+        {
+            if (!string.IsNullOrWhiteSpace(dataTable.TableName))
+                builder.SheetName(dataTable.TableName);
 
-        schema?.Invoke(builder);
+            foreach (DataColumn col in dataTable.Columns)
+                builder.AddColumn(col.ColumnName, x => x[col]);
+
+            schema?.Invoke(builder);
+        };
     }
 
     private static IEnumerable<DataRow> AsEnumerable(this DataRowCollection items)

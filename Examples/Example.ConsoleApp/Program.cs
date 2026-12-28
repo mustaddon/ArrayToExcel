@@ -13,18 +13,22 @@ class Program
 {
     static void Main()
     {
+        Environment.CurrentDirectory = AppContext.BaseDirectory;
+
         Example1();
         Example2();
         Example3();
         Example4();
         Example5();
         Example6();
+        Example7();
 
         TestTypes();
         TestDictionary();
         TestExpandoObject();
         TestHashtable();
         TestDataTable();
+        Test2DimArray();
         TestObject();
     }
 
@@ -53,16 +57,27 @@ class Program
             Decimal = 1.1m + x,
         });
 
-
         using var file = File.Create($@"..\{nameof(TestTypes)}.xlsx");
-        items.ToExcel(file);
+
+        items.ToExcel(file, schema => schema.SheetName("All Types")
+            // Additional sheets
+            .AddSheet(items.Select(x => x.String), s => s.SheetName("Strings"))
+            .AddSheet(items.Select(x => x.Uri), s => s.SheetName("Uris"))
+            .AddSheet(items.Select(x => x.Hyperlink), s => s.SheetName("Hyperlinks"))
+            .AddSheet(items.Select(x => x.Percent), s => s.SheetName("Percents"))
+            .AddSheet(items.Select(x => x.DateOnly), s => s.SheetName("DateOnlys"))
+            .AddSheet(items.Select(x => x.DateTime), s => s.SheetName("DateTimes"))
+            .AddSheet(items.Select(x => x.Bool), s => s.SheetName("Bools"))
+            .AddSheet(items.Select(x => x.NullableBool), s => s.SheetName("NullableBools"))
+            .AddSheet(items.Select(x => x.Int), s => s.SheetName("Ints"))
+            .AddSheet(items.Select(x => x.Double), s => s.SheetName("Doubles")));
     }
 
     static readonly IEnumerable<SomeItem> SomeItems = Enumerable.Range(1, 10).Select(x => new SomeItem
     {
         Prop1 = $"Text #{x}",
         Prop2 = x * 1000,
-        Prop3 = DateOnly.FromDateTime(DateTime.Now.AddDays(-x)),
+        Prop3 = new DateOnly(2021, 11, 6).AddDays(-x),
     });
 
     // default settings
@@ -144,6 +159,23 @@ class Program
         File.WriteAllBytes($@"..\..\..\..\{nameof(Example6)}.xlsx".ToLower(), excel);
     }
 
+    // 2 dim array
+    static void Example7()
+    {
+        var matrix = new int[,]
+        {
+            { 01, 02, 03 },
+            { 11, 12, 13 },
+            { 21, 22, 23 },
+        };
+
+        using var file = File.Create($@"..\..\..\..\{nameof(Example7)}.xlsx".ToLower());
+        
+        matrix.ToExcel(file, schema => schema
+            .KeepDefaultColumns()
+            .AddColumn("Sum", x => new CellFormula((row,col) => $"A{row}+B{row}+C{row}")));
+    }
+
     // list of dictionaries 
     static void TestDictionary()
     {
@@ -216,6 +248,25 @@ class Program
             .AddSheet(SomeItems));
 
         File.WriteAllBytes($@"..\{nameof(TestDataTable)}.xlsx", excel);
+    }
+
+    // 2 dim array
+    static void Test2DimArray()
+    {
+        var items = new int[20, 10];
+        for(var i=0; i<items.GetLength(0); i++)
+            for(var j=0; j<items.GetLength(1); j++)
+                items[i,j] = i*items.GetLength(1)+j;
+
+        using var file = File.Create($@"..\{nameof(Test2DimArray)}.xlsx");
+        
+        items.ToExcel(file, sb => sb
+            .AddSheet(new byte[,]
+            {
+                { 01, 02, 03, 04 },
+                { 11, 12, 13, 14 },
+                { 21, 22, 23, 24 },
+            }));
     }
 
     // list of objects

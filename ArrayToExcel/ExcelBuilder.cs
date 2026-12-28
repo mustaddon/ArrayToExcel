@@ -12,12 +12,17 @@ namespace ArrayToExcel;
 
 public class ExcelBuilder
 {
-    public static MemoryStream Build<T>(IEnumerable<T> items, Action<SchemaBuilder<T>>? schema = null)
+    internal static MemoryStream BuildStream(Action<Stream> fn)
     {
         var ms = new MemoryStream();
-        Build(ms, items, schema);
+        fn(ms);
         ms.Position = 0;
         return ms;
+    }
+
+    public static MemoryStream Build<T>(IEnumerable<T> items, Action<SchemaBuilder<T>>? schema = null)
+    {
+        return BuildStream(ms => Build(ms, items, schema));
     }
 
     public static void Build<T>(Stream stream, IEnumerable<T> items, Action<SchemaBuilder<T>>? schema = null)
