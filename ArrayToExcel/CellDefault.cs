@@ -1,6 +1,7 @@
 ﻿using DocumentFormat.OpenXml.Spreadsheet;
 using System.Globalization;
 using System;
+using System.Numerics;
 using ArrayToExcel._internal;
 using System.Collections.Generic;
 
@@ -24,16 +25,34 @@ public class CellDefault(object? value) : ICellValue
         if (value is bool boolVal)
             return new(_boolVals[boolVal ? 1 : 0]);
 
-        if (value is double doubleVal)
-            return new(doubleVal.ToString(_cultureInfo));
+        if (TryFormatNonFinite(value, out var nonFinite))
+            return new(NormCellText(nonFinite));
 
-        if (value is decimal decimalVal)
-            return new(decimalVal.ToString(_cultureInfo));
-
-        if (value is float floatVal)
-            return new(floatVal.ToString(_cultureInfo));
+        if (_numericTypes.Contains(value.GetType()) && value is IFormattable formattable)
+            return new(formattable.ToString(null, _cultureInfo));
 
         return new(NormCellText(value.ToString()!));
+    }
+
+    static bool TryFormatNonFinite(object value, out string text)
+    {
+        switch (value)
+        {
+            case double d when double.IsNaN(d) || double.IsInfinity(d):
+                text = double.IsNaN(d) ? "NaN" : d > 0 ? "Infinity" : "-Infinity";
+                return true;
+            case float f when float.IsNaN(f) || float.IsInfinity(f):
+                text = float.IsNaN(f) ? "NaN" : f > 0 ? "Infinity" : "-Infinity";
+                return true;
+#if NET6_0_OR_GREATER
+            case Half h when Half.IsNaN(h) || Half.IsInfinity(h):
+                text = Half.IsNaN(h) ? "NaN" : Half.IsNegative(h) ? "-Infinity" : "Infinity";
+                return true;
+#endif
+            default:
+                text = string.Empty;
+                return false;
+        }
     }
 
 
@@ -49,6 +68,9 @@ public class CellDefault(object? value) : ICellValue
 
         if (value is bool)
             return CellValues.Boolean;
+
+        if (TryFormatNonFinite(value, out _))
+            return CellValues.String;
 
         if (_numericTypes.Contains(value.GetType()))
             return CellValues.Number;
@@ -67,7 +89,18 @@ public class CellDefault(object? value) : ICellValue
         typeof(ulong),
         typeof(double),
         typeof(decimal),
-        typeof(float)];
+        typeof(float),
+        typeof(BigInteger),
+        typeof(nint),
+        typeof(nuint),
+#if NET6_0_OR_GREATER
+        typeof(Half),
+#endif
+#if NET8_0_OR_GREATER
+        typeof(Int128),
+        typeof(UInt128),
+#endif
+        ];
 
     static readonly CultureInfo _cultureInfo = CultureInfo.GetCultureInfo("en-US");
     static readonly string[] _boolVals = ["0", "1"];

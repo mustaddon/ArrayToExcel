@@ -84,6 +84,7 @@ namespace ArrayToExcel
         public SchemaBuilder<T> ClearColumns()
         {
             Schema.Columns.Clear();
+            DefaultCols = false;
             return this;
         }
 
@@ -142,7 +143,7 @@ namespace ArrayToExcel
                     ?.Select(kvp => new ColumnSchema()
                     {
                         Name = kvp.Key,
-                        Value = new(x => (x as IDictionary<string, object?>)?[kvp.Key]),
+                        Value = new(x => (x as IDictionary<string, object?>)?.TryGetValue(kvp.Key, out var val) == true ? val : null),
                     })
                     .ToList() ?? [];
             }

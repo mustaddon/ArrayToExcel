@@ -135,7 +135,6 @@ var matrix = new int[,]
 };
 
 var excel = matrix.ToExcel(schema => schema
-    .KeepDefaultColumns()
     .AddColumn("Sum", x => new CellFormula((row,col) => $"A{row}+B{row}+C{row}")));
 ```
 Result:

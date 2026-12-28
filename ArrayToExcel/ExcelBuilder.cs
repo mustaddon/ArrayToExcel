@@ -15,9 +15,18 @@ public class ExcelBuilder
     internal static MemoryStream BuildStream(Action<Stream> fn)
     {
         var ms = new MemoryStream();
-        fn(ms);
-        ms.Position = 0;
-        return ms;
+
+        try
+        {
+            fn(ms);
+            ms.Position = 0;
+            return ms;
+        }
+        catch
+        {
+            ms.Dispose();
+            throw;
+        }
     }
 
     public static MemoryStream Build<T>(IEnumerable<T> items, Action<SchemaBuilder<T>>? schema = null)
@@ -46,7 +55,7 @@ public class ExcelBuilder
 
         AddStyles(workbookpart);
 
-        var sheetNames = new HashSet<string>();
+        var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var sheetId = 0u;
 
         foreach (var sheetSchema in sheetSchemas)
@@ -102,13 +111,21 @@ public class ExcelBuilder
 
     static string NormSheetName(string? value, uint sheetId, HashSet<string> existNames)
     {
-        value = RegularExpressions.InvalidSheetNameChars().Replace(value ?? string.Empty, string.Empty).Trim();
-
-        if (string.IsNullOrWhiteSpace(value) || existNames.Contains(value))
-            return $"Sheet{sheetId}";
+        value = RegularExpressions.InvalidSheetNameChars().Replace(value ?? string.Empty, string.Empty).Trim().Trim('\'');
 
         if (value.Length > _maxSheetName)
-            return value.Substring(0, _maxSheetName);
+            value = value.Substring(0, _maxSheetName).Trim();
+
+        if (string.IsNullOrWhiteSpace(value) || existNames.Contains(value))
+        {
+            var index = sheetId;
+
+            do
+            {
+                value = $"Sheet{index++}";
+            }
+            while (existNames.Contains(value));
+        }
 
         return value;
     }
