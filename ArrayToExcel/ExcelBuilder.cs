@@ -280,7 +280,9 @@ public class ExcelBuilder
         w.WriteAttributeString("fillId", "2");
         w.WriteAttributeString("borderId", "0");
         w.WriteAttributeString("xfId", "0");
+        w.WriteAttributeString("applyFont", "1");
         w.WriteAttributeString("applyFill", "1");
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("horizontal", "left");
         w.WriteAttributeString("vertical", "center");
@@ -290,6 +292,7 @@ public class ExcelBuilder
 
         // 2 - default
         w.WriteStartElement("xf", _ns);
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteAttributeString("wrapText", "0");
@@ -298,6 +301,7 @@ public class ExcelBuilder
 
         // 3 - wraptext
         w.WriteStartElement("xf", _ns);
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteAttributeString("wrapText", "1");
@@ -312,7 +316,7 @@ public class ExcelBuilder
         w.WriteAttributeString("borderId", "0");
         w.WriteAttributeString("xfId", "0");
         w.WriteAttributeString("applyNumberFormat", "1");
-        w.WriteAttributeString("applyFill", "1");
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
@@ -326,7 +330,7 @@ public class ExcelBuilder
         w.WriteAttributeString("borderId", "0");
         w.WriteAttributeString("xfId", "0");
         w.WriteAttributeString("applyNumberFormat", "1");
-        w.WriteAttributeString("applyFill", "1");
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
@@ -336,6 +340,8 @@ public class ExcelBuilder
         w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("fontId", "2");
         w.WriteAttributeString("xfId", "0");
+        w.WriteAttributeString("applyFont", "1");
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
@@ -344,6 +350,8 @@ public class ExcelBuilder
         // 7 - percentage
         w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("numFmtId", "3453");
+        w.WriteAttributeString("applyNumberFormat", "1");
+        w.WriteAttributeString("applyAlignment", "1");
         w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
