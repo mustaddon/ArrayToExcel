@@ -253,7 +253,7 @@ class Program
     // 2 dim array
     static void Test2DimArray()
     {
-        var items = new int[20, 10];
+        var items = new int[20, 5];
         for(var i=0; i<items.GetLength(0); i++)
             for(var j=0; j<items.GetLength(1); j++)
                 items[i,j] = i*items.GetLength(1)+j;

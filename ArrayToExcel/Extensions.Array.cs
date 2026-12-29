@@ -20,6 +20,7 @@ public static partial class Extensions
     {
         return builder =>
         {
+            builder.ClearColumns();
             foreach(var col in Enumerable.Range(0, array.GetLength(1)))
                 builder.AddColumn($"Column {col+1}", x => x[col]);
             

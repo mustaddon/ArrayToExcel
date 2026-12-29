@@ -173,7 +173,7 @@
 
             if (type is not ICellValue && !type.IsPrimitiveExt())
                 result = [.. type.GetMembers(BindingFlags.Instance | BindingFlags.Public)
-                    .Where(x => (x is PropertyInfo prop && prop.CanRead) || x is FieldInfo)
+                    .Where(x => (x is PropertyInfo prop && prop.CanRead && prop.GetIndexParameters().Length == 0) || x is FieldInfo)
                     .Select(member => new ColumnSchema
                     {
                         Member = member,

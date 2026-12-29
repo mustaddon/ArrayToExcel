@@ -32,6 +32,7 @@ public static partial class Extensions
             if (!string.IsNullOrWhiteSpace(dataTable.TableName))
                 builder.SheetName(dataTable.TableName);
 
+            builder.ClearColumns();
             foreach (DataColumn col in dataTable.Columns)
                 builder.AddColumn(col.ColumnName, x => x[col]);
 
