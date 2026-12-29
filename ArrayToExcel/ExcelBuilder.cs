@@ -39,11 +39,6 @@ public class ExcelBuilder
     public static bool DefaultWrapText = false;
     public static bool DefaultDateOnly = false;
 
-    const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-    const string rns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-    const string ctns = "http://schemas.openxmlformats.org/package/2006/content-types";
-    const string relns = "http://schemas.openxmlformats.org/package/2006/relationships";
-
     static void CreateExcel(Stream stream, IEnumerable<SheetSchema> sheetSchemas)
     {
         var schemas = sheetSchemas as List<SheetSchema> ?? sheetSchemas.ToList();
@@ -88,7 +83,7 @@ public class ExcelBuilder
 
     static void WriteContentTypes(XmlWriter w, int sheetCount)
     {
-        w.WriteStartElement("Types", ctns);
+        w.WriteStartElement("Types", _ctns);
 
         WriteContentTypeDefault(w, "xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml");
         WriteContentTypeDefault(w, "rels", "application/vnd.openxmlformats-package.relationships+xml");
@@ -103,7 +98,7 @@ public class ExcelBuilder
 
     static void WriteContentTypeDefault(XmlWriter w, string extension, string contentType)
     {
-        w.WriteStartElement("Default", ctns);
+        w.WriteStartElement("Default", _ctns);
         w.WriteAttributeString("Extension", extension);
         w.WriteAttributeString("ContentType", contentType);
         w.WriteEndElement();
@@ -111,7 +106,7 @@ public class ExcelBuilder
 
     static void WriteContentTypeOverride(XmlWriter w, string partName, string contentType)
     {
-        w.WriteStartElement("Override", ctns);
+        w.WriteStartElement("Override", _ctns);
         w.WriteAttributeString("PartName", partName);
         w.WriteAttributeString("ContentType", contentType);
         w.WriteEndElement();
@@ -119,7 +114,7 @@ public class ExcelBuilder
 
     static void WriteRootRels(XmlWriter w)
     {
-        w.WriteStartElement("Relationships", relns);
+        w.WriteStartElement("Relationships", _relns);
 
         WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument", "/xl/workbook.xml", "R1");
 
@@ -128,7 +123,7 @@ public class ExcelBuilder
 
     static void WriteWorkbookRels(XmlWriter w, int sheetCount)
     {
-        w.WriteStartElement("Relationships", relns);
+        w.WriteStartElement("Relationships", _relns);
 
         WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles", "/xl/styles.xml", "R1");
 
@@ -140,7 +135,7 @@ public class ExcelBuilder
 
     static void WriteRelationship(XmlWriter w, string type, string target, string id)
     {
-        w.WriteStartElement("Relationship", relns);
+        w.WriteStartElement("Relationship", _relns);
         w.WriteAttributeString("Type", type);
         w.WriteAttributeString("Target", target);
         w.WriteAttributeString("Id", id);
@@ -151,23 +146,23 @@ public class ExcelBuilder
 
     static void WriteWorkbook(XmlWriter w, List<SheetSchema> schemas, string[] sheetNames)
     {
-        w.WriteStartElement("workbook", ns);
-        w.WriteAttributeString("xmlns", "r", null, rns);
+        w.WriteStartElement("workbook", _ns);
+        w.WriteAttributeString("xmlns", "r", null, _rns);
 
-        w.WriteStartElement("sheets", ns);
+        w.WriteStartElement("sheets", _ns);
 
         for (var i = 0; i < schemas.Count; i++)
         {
-            w.WriteStartElement("sheet", ns);
+            w.WriteStartElement("sheet", _ns);
             w.WriteAttributeString("name", sheetNames[i]);
             w.WriteAttributeString("sheetId", (i + 1).ToString(CultureInfo.InvariantCulture));
-            w.WriteAttributeString("r", "id", rns, SheetRelId(i + 1));
+            w.WriteAttributeString("r", "id", _rns, SheetRelId(i + 1));
             w.WriteEndElement();
         }
 
         w.WriteEndElement();
 
-        w.WriteStartElement("definedNames", ns);
+        w.WriteStartElement("definedNames", _ns);
 
         for (var i = 0; i < schemas.Count; i++)
         {
@@ -176,7 +171,7 @@ public class ExcelBuilder
 
             var lastColumn = GetColReference(schemas[i].Columns.Count - 1);
 
-            w.WriteStartElement("definedName", ns);
+            w.WriteStartElement("definedName", _ns);
             w.WriteAttributeString("name", "_xlnm._FilterDatabase");
             w.WriteAttributeString("localSheetId", i.ToString(CultureInfo.InvariantCulture));
             w.WriteAttributeString("hidden", "1");
@@ -191,36 +186,36 @@ public class ExcelBuilder
 
     static void WriteStyles(XmlWriter w)
     {
-        w.WriteStartElement("styleSheet", ns);
+        w.WriteStartElement("styleSheet", _ns);
 
         // numbering formats
-        w.WriteStartElement("numFmts", ns);
+        w.WriteStartElement("numFmts", _ns);
         w.WriteAttributeString("count", "1");
-        w.WriteStartElement("numFmt", ns);
+        w.WriteStartElement("numFmt", _ns);
         w.WriteAttributeString("numFmtId", "3453");
         w.WriteAttributeString("formatCode", "0.00%");
         w.WriteEndElement();
         w.WriteEndElement();
 
         // fonts
-        w.WriteStartElement("fonts", ns);
+        w.WriteStartElement("fonts", _ns);
         w.WriteAttributeString("count", "3");
 
-        w.WriteStartElement("font", ns);
+        w.WriteStartElement("font", _ns);
         w.WriteEndElement();
 
-        w.WriteStartElement("font", ns);
-        w.WriteStartElement("b", ns);
+        w.WriteStartElement("font", _ns);
+        w.WriteStartElement("b", _ns);
         w.WriteEndElement();
-        w.WriteStartElement("color", ns);
+        w.WriteStartElement("color", _ns);
         w.WriteAttributeString("rgb", "FFFFFFFF");
         w.WriteEndElement();
         w.WriteEndElement();
 
-        w.WriteStartElement("font", ns);
-        w.WriteStartElement("u", ns);
+        w.WriteStartElement("font", _ns);
+        w.WriteStartElement("u", _ns);
         w.WriteEndElement();
-        w.WriteStartElement("color", ns);
+        w.WriteStartElement("color", _ns);
         w.WriteAttributeString("theme", "10");
         w.WriteEndElement();
         w.WriteEndElement();
@@ -228,28 +223,28 @@ public class ExcelBuilder
         w.WriteEndElement();
 
         // fills
-        w.WriteStartElement("fills", ns);
+        w.WriteStartElement("fills", _ns);
         w.WriteAttributeString("count", "3");
 
-        w.WriteStartElement("fill", ns);
-        w.WriteStartElement("patternFill", ns);
+        w.WriteStartElement("fill", _ns);
+        w.WriteStartElement("patternFill", _ns);
         w.WriteAttributeString("patternType", "none");
         w.WriteEndElement();
         w.WriteEndElement();
 
-        w.WriteStartElement("fill", ns);
-        w.WriteStartElement("patternFill", ns);
+        w.WriteStartElement("fill", _ns);
+        w.WriteStartElement("patternFill", _ns);
         w.WriteAttributeString("patternType", "gray125");
         w.WriteEndElement();
         w.WriteEndElement();
 
-        w.WriteStartElement("fill", ns);
-        w.WriteStartElement("patternFill", ns);
+        w.WriteStartElement("fill", _ns);
+        w.WriteStartElement("patternFill", _ns);
         w.WriteAttributeString("patternType", "solid");
-        w.WriteStartElement("fgColor", ns);
+        w.WriteStartElement("fgColor", _ns);
         w.WriteAttributeString("rgb", "FF4F81BD");
         w.WriteEndElement();
-        w.WriteStartElement("bgColor", ns);
+        w.WriteStartElement("bgColor", _ns);
         w.WriteAttributeString("indexed", "64");
         w.WriteEndElement();
         w.WriteEndElement();
@@ -258,35 +253,35 @@ public class ExcelBuilder
         w.WriteEndElement();
 
         // borders
-        w.WriteStartElement("borders", ns);
+        w.WriteStartElement("borders", _ns);
         w.WriteAttributeString("count", "1");
-        w.WriteStartElement("border", ns);
+        w.WriteStartElement("border", _ns);
         w.WriteEndElement();
         w.WriteEndElement();
 
         // cell style formats
-        w.WriteStartElement("cellStyleXfs", ns);
+        w.WriteStartElement("cellStyleXfs", _ns);
         w.WriteAttributeString("count", "1");
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteEndElement();
         w.WriteEndElement();
 
         // cell formats
-        w.WriteStartElement("cellXfs", ns);
+        w.WriteStartElement("cellXfs", _ns);
         w.WriteAttributeString("count", "8");
 
         // 0 - reserved
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteEndElement();
 
         // 1 - header
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("fontId", "1");
         w.WriteAttributeString("fillId", "2");
         w.WriteAttributeString("borderId", "0");
         w.WriteAttributeString("xfId", "0");
         w.WriteAttributeString("applyFill", "1");
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("horizontal", "left");
         w.WriteAttributeString("vertical", "center");
         w.WriteAttributeString("wrapText", "0");
@@ -294,23 +289,23 @@ public class ExcelBuilder
         w.WriteEndElement();
 
         // 2 - default
-        w.WriteStartElement("xf", ns);
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("xf", _ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteAttributeString("wrapText", "0");
         w.WriteEndElement();
         w.WriteEndElement();
 
         // 3 - wraptext
-        w.WriteStartElement("xf", ns);
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("xf", _ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteAttributeString("wrapText", "1");
         w.WriteEndElement();
         w.WriteEndElement();
 
         // 4 - date
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("numFmtId", "14");
         w.WriteAttributeString("fontId", "0");
         w.WriteAttributeString("fillId", "0");
@@ -318,13 +313,13 @@ public class ExcelBuilder
         w.WriteAttributeString("xfId", "0");
         w.WriteAttributeString("applyNumberFormat", "1");
         w.WriteAttributeString("applyFill", "1");
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
         w.WriteEndElement();
 
         // 5 - datetime
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("numFmtId", "22");
         w.WriteAttributeString("fontId", "0");
         w.WriteAttributeString("fillId", "0");
@@ -332,24 +327,24 @@ public class ExcelBuilder
         w.WriteAttributeString("xfId", "0");
         w.WriteAttributeString("applyNumberFormat", "1");
         w.WriteAttributeString("applyFill", "1");
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
         w.WriteEndElement();
 
         // 6 - hyperlink
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("fontId", "2");
         w.WriteAttributeString("xfId", "0");
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
         w.WriteEndElement();
 
         // 7 - percentage
-        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("xf", _ns);
         w.WriteAttributeString("numFmtId", "3453");
-        w.WriteStartElement("alignment", ns);
+        w.WriteStartElement("alignment", _ns);
         w.WriteAttributeString("vertical", "top");
         w.WriteEndElement();
         w.WriteEndElement();
@@ -361,19 +356,19 @@ public class ExcelBuilder
 
     static void WriteWorksheet(XmlWriter w, SheetSchema sheetSchema)
     {
-        w.WriteStartElement("worksheet", ns);
-        w.WriteStartElement("cols", ns);
+        w.WriteStartElement("worksheet", _ns);
+        w.WriteStartElement("cols", _ns);
 
         if (sheetSchema.Columns.Count == 0)
         {
-            w.WriteStartElement("col", ns);
+            w.WriteStartElement("col", _ns);
             w.WriteAttributeString("min", "1");
             w.WriteAttributeString("max", "1");
             w.WriteAttributeString("bestFit", "1");
             w.WriteEndElement();
 
             w.WriteEndElement();
-            w.WriteStartElement("sheetData", ns);
+            w.WriteStartElement("sheetData", _ns);
             w.WriteEndElement();
             w.WriteEndElement();
             return;
@@ -381,7 +376,7 @@ public class ExcelBuilder
 
         for (var i = 0; i < sheetSchema.Columns.Count; i++)
         {
-            w.WriteStartElement("col", ns);
+            w.WriteStartElement("col", _ns);
             w.WriteAttributeString("min", (i + 1).ToString(CultureInfo.InvariantCulture));
             w.WriteAttributeString("max", (i + 1).ToString(CultureInfo.InvariantCulture));
             w.WriteAttributeString("width", sheetSchema.Columns[i].Width.ToString(CultureInfo.InvariantCulture));
@@ -395,7 +390,7 @@ public class ExcelBuilder
         WriteSheetData(w, sheetSchema);
 
         var lastColumn = GetColReference(sheetSchema.Columns.Count - 1);
-        w.WriteStartElement("autoFilter", ns);
+        w.WriteStartElement("autoFilter", _ns);
         w.WriteAttributeString("ref", $"A1:{lastColumn}1");
         w.WriteEndElement();
 
@@ -411,9 +406,9 @@ public class ExcelBuilder
         };
         var columns = sheetSchema.Columns;
 
-        w.WriteStartElement("sheetData", ns);
+        w.WriteStartElement("sheetData", _ns);
 
-        w.WriteStartElement("row", ns);
+        w.WriteStartElement("row", _ns);
         w.WriteAttributeString("r", "1");
 
         for (var j = 0; j < columns.Count; j++)
@@ -433,7 +428,7 @@ public class ExcelBuilder
             i++;
             var rowReference = i.ToString(CultureInfo.InvariantCulture);
 
-            w.WriteStartElement("row", ns);
+            w.WriteStartElement("row", _ns);
             w.WriteAttributeString("r", rowReference);
 
             for (var j = 0; j < columns.Count; j++)
@@ -447,7 +442,7 @@ public class ExcelBuilder
 
     static void WriteCell(XmlWriter w, Cell cell)
     {
-        w.WriteStartElement("c", ns);
+        w.WriteStartElement("c", _ns);
         w.WriteAttributeString("r", cell.CellReference);
         w.WriteAttributeString("s", cell.StyleIndex.ToString(CultureInfo.InvariantCulture));
 
@@ -464,15 +459,15 @@ public class ExcelBuilder
 
         if (cell.CellFormula != null)
         {
-            w.WriteStartElement("f", ns);
+            w.WriteStartElement("f", _ns);
             w.WriteString(cell.CellFormula);
             w.WriteEndElement();
         }
 
         if (cell.DataType == CellValues.InlineString)
         {
-            w.WriteStartElement("is", ns);
-            w.WriteStartElement("t", ns);
+            w.WriteStartElement("is", _ns);
+            w.WriteStartElement("t", _ns);
             w.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
             w.WriteString(cell.InlineString ?? string.Empty);
             w.WriteEndElement();
@@ -480,7 +475,7 @@ public class ExcelBuilder
         }
         else if (cell.CellValue != null)
         {
-            w.WriteStartElement("v", ns);
+            w.WriteStartElement("v", _ns);
             w.WriteString(cell.CellValue);
             w.WriteEndElement();
         }
@@ -549,5 +544,10 @@ public class ExcelBuilder
 
     static readonly string _digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+    const string _ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const string _rns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const string _ctns = "http://schemas.openxmlformats.org/package/2006/content-types";
+    const string _relns = "http://schemas.openxmlformats.org/package/2006/relationships";
+    
     const int _maxSheetName = 31;
 }
