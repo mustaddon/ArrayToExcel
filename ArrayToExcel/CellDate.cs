@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public class CellDate : ICellValue
 {

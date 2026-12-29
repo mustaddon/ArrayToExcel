@@ -1,7 +1,4 @@
-﻿using System.Reflection;
-using ArrayToExcel._internal;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public sealed class ColumnInfo
 {

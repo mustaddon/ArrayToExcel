@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public class CellHyperlink(string link, string? text = null) : ICellValue
 {

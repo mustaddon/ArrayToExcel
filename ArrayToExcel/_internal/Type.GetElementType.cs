@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-
-namespace ArrayToExcel._internal;
+﻿namespace ArrayToExcel._internal;
 
 internal static partial class TypeExt
 {

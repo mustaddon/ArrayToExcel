@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public class CellFormula(Func<uint, string, string> value, bool wrapText = false) : ICellValue
 {

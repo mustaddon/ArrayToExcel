@@ -1,7 +1,4 @@
-﻿using System;
-using System.Reflection;
-
-namespace ArrayToExcel._internal;
+﻿namespace ArrayToExcel._internal;
 
 internal class ColumnSchema
 {

@@ -1,7 +1,4 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-
-namespace ArrayToExcel._internal;
+﻿namespace ArrayToExcel._internal;
 
 internal class SheetSchema(string sheetName, List<ColumnSchema> columns, IEnumerable items)
 {

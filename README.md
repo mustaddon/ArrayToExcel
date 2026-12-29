@@ -2,6 +2,7 @@
 
 [![NuGet](https://img.shields.io/nuget/v/ArrayToExcel.svg)](https://www.nuget.org/packages/ArrayToExcel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mustaddon/ArrayToExcel/blob/main/LICENSE)
+[![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#)
 
 Lightweight .NET library for exporting arrays, collections, lists to XLSX workbooks.
 
@@ -15,6 +16,7 @@ Lightweight .NET library for exporting arrays, collections, lists to XLSX workbo
 - Add custom columns and formulas
 - Support text wrapping, hyperlinks, dates, percentages, and formula cells
 - Generate Excel auto-filters and formatted headers
+- Zero dependencies
 
 
 

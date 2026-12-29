@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data;
-using System.IO;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public static partial class Extensions
 {

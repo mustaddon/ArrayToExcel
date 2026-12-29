@@ -1,6 +1,4 @@
-﻿using System.Text.RegularExpressions;
-
-namespace ArrayToExcel._internal;
+﻿namespace ArrayToExcel._internal;
 
 internal static partial class RegularExpressions
 {
