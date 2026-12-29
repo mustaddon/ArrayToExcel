@@ -5,15 +5,14 @@ namespace ArrayToExcel;
 
 public sealed class ColumnInfo
 {
-    internal ColumnInfo(int index, ColumnSchema schema)
+    internal ColumnInfo(ColumnSchema schema)
     {
-        Index = index;
         Schema = schema;
     }
 
     internal ColumnSchema Schema { get; }
 
-    public int Index { get; }
+    public int Index { get => this.Schema.Index; }
     public string Name { get => this.Schema.Name; }
     public MemberInfo? Member { get => this.Schema.Member; }
 }

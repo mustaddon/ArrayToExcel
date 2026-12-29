@@ -13,9 +13,10 @@ namespace ArrayToExcel
         {
             Childs = parentChilds ?? [];
             Schema = new($"Sheet{(parentChilds?.Count + 2) ?? 1}", DefaultColumns(items), items);
+            Reindex();
         }
 
-        internal bool DefaultCols = true;
+        private bool DefaultCols = true;
 
         internal SheetSchema Schema { get; }
         internal List<SheetSchema> Childs { get; }
@@ -37,47 +38,61 @@ namespace ArrayToExcel
             Schema.DateOnly = value;
             return this;
         }
+        
+        public SchemaBuilder<T> ColumnValue(Func<ColumnInfo, T, object?> value)
+        {
+            DefaultCols = false;
+            foreach (var col in Schema.Columns.Select(x => new ColumnInfo(x)))
+                col.Schema.Value = x => value(col, (T)x);
+            return this;
+        }
 
         public SchemaBuilder<T> ColumnName(Func<ColumnInfo, string> name)
         {
-            foreach (var col in Schema.Columns.Select((x, i) => new ColumnInfo(i, x)))
+            DefaultCols = false;
+            foreach (var col in Schema.Columns.Select(x => new ColumnInfo(x)))
                 col.Schema.Name = name(col);
             return this;
         }
 
         public SchemaBuilder<T> ColumnWidth(Func<ColumnInfo, uint> width)
         {
-            foreach (var col in Schema.Columns.Select((x, i) => new ColumnInfo(i, x)))
+            DefaultCols = false;
+            foreach (var col in Schema.Columns.Select(x => new ColumnInfo(x)))
                 col.Schema.Width = width(col);
             return this;
         }
 
+        [Obsolete("Method is deprecated, please use RemoveColumns instead.")]
         public SchemaBuilder<T> ColumnFilter(Func<ColumnInfo, bool> filter)
+            => RemoveColumns(x => !filter(x));
+
+        public SchemaBuilder<T> RemoveColumns(Func<ColumnInfo, bool> predicate)
         {
-            Schema.Columns = Schema.Columns
-                .Select((x, i) => new ColumnInfo(i, x))
-                .Where(x => filter(x))
-                .Select(x => x.Schema)
-                .ToList();
+            DefaultCols = false;
+            Schema.Columns = [.. Schema.Columns
+                .Select(x => new ColumnInfo(x))
+                .Where(x => !predicate(x))
+                .Select(x => x.Schema)];
+            Reindex();
             return this;
         }
 
+        [Obsolete("Method is deprecated, please use SortColumns instead.")]
         public SchemaBuilder<T> ColumnSort<TKey>(Func<ColumnInfo, TKey> sort, bool desc = false)
-        {
-            var colInfos = Schema.Columns.Select((x, i) => new ColumnInfo(i, x)).ToList();
+            => SortColumns(sort, desc);
 
-            Schema.Columns = (desc
+        public SchemaBuilder<T> SortColumns<TKey>(Func<ColumnInfo, TKey> sort, bool desc = false)
+        {
+            DefaultCols = false;
+            var colInfos = Schema.Columns.Select(x => new ColumnInfo(x)).ToList();
+
+            Schema.Columns = [.. (desc
                 ? colInfos.OrderByDescending(sort)
                 : colInfos.OrderBy(sort)
-            ).Select(x => x.Schema).ToList();
+            ).Select(x => x.Schema)];
 
-            return this;
-        }
-
-        public SchemaBuilder<T> ColumnValue(Func<ColumnInfo, T, object?> value)
-        {
-            foreach (var col in Schema.Columns.Select((x, i) => new ColumnInfo(i, x)))
-                col.Schema.Value = x => value(col, (T)x);
+            Reindex();
             return this;
         }
 
@@ -107,9 +122,16 @@ namespace ArrayToExcel
                 Name = name,
                 Value = x => value((T)x),
                 Width = width,
+                Index = Schema.Columns.Count,
             });
 
             return this;
+        }
+
+        void Reindex()
+        {
+            for (var i = 0; i < Schema.Columns.Count; i++)
+                Schema.Columns[i].Index = i;
         }
 
         public SchemaBuilder<T> AddSheet<TList>(IEnumerable<TList> list, Action<SchemaBuilder<TList>>? schema = null)

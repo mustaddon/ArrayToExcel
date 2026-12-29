@@ -9,9 +9,10 @@ internal class ColumnSchema
     public uint Width = DefaultWidth;
     public string Name = string.Empty;
     public Func<object, object?>? Value;
+    public int Index;
 
     public const uint DefaultWidth = 20;
 
-    internal static Func<object, object?> DefaultValue = x => x;
+    public static readonly Func<object, object?> DefaultValue = x => x;
 }
 

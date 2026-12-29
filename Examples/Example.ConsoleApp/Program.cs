@@ -102,7 +102,7 @@ class Program
     static void Example3()
     {
         var excel = SomeItems.ToExcel(schema => schema
-            .ColumnSort(m => m.Name, desc: true));
+            .SortColumns(m => m.Name, desc: true));
 
         File.WriteAllBytes($@"..\..\..\..\{nameof(Example3)}.xlsx".ToLower(), excel);
     }
@@ -111,6 +111,7 @@ class Program
     static void Example4()
     {
         var excel = SomeItems.ToExcel(schema => schema
+            .ClearColumns()
             .AddColumn("MyColumnName#1", x => new CellHyperlink($"https://www.google.com/search?q={x.Prop1}", x.Prop1))
             .AddColumn("MyColumnName#2", x => $"test:{x.Prop2}")
             .AddColumn("MyColumnName#3", x => x.Prop3));
@@ -172,7 +173,6 @@ class Program
         using var file = File.Create($@"..\..\..\..\{nameof(Example7)}.xlsx".ToLower());
         
         matrix.ToExcel(file, schema => schema
-            .KeepDefaultColumns()
             .AddColumn("Sum", x => new CellFormula((row,col) => $"A{row}+B{row}+C{row}")));
     }
 

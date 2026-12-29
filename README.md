@@ -3,7 +3,7 @@
 [![NuGet](https://img.shields.io/nuget/v/ArrayToExcel.svg)](https://www.nuget.org/packages/ArrayToExcel)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mustaddon/ArrayToExcel/blob/main/LICENSE)
 
-Lightweight .NET library for exporting arrays, collections, lists, `DataTable`, and `DataSet` to XLSX workbooks.
+Lightweight .NET library for exporting arrays, collections, lists to XLSX workbooks.
 
 ## Features
 
@@ -16,7 +16,9 @@ Lightweight .NET library for exporting arrays, collections, lists, `DataTable`, 
 - Support text wrapping, hyperlinks, dates, percentages, and formula cells
 - Generate Excel auto-filters and formatted headers
 
-### Example 1: Create with default settings
+
+
+## Example 1: Create with default settings
 ```csharp
 using ArrayToExcel;
 
@@ -44,7 +46,7 @@ items.ToExcel(stream);
 Rows are written incrementally to the stream, avoiding buffering the entire worksheet in memory.
 
 
-### Example 2: Rename sheet and columns
+## Example 2: Rename sheet and columns
 ```csharp
 var excel = items.ToExcel(schema => schema
     .SheetName("Example name")
@@ -56,10 +58,10 @@ Result:
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example2.png)
 
 
-### Example 3: Sort columns
+## Example 3: Sort columns
 ```csharp
 var excel = items.ToExcel(schema => schema
-    .ColumnSort(m => m.Name, desc: true));
+    .SortColumns(m => m.Name, desc: true));
 ```
 Result:
 [example3.xlsx](https://github.com/mustaddon/ArrayToExcel/raw/master/Examples/example3.xlsx)
@@ -67,9 +69,10 @@ Result:
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example3.png)
 
 
-### Example 4: Custom column's mapping
+## Example 4: Custom column's mapping
 ```csharp
 var excel = items.ToExcel(schema => schema
+    .ClearColumns()
     .AddColumn("MyColumnName#1", x => new CellHyperlink($"https://www.google.com/search?q={x.Prop1}", x.Prop1))
     .AddColumn("MyColumnName#2", x => $"test:{x.Prop2}")
     .AddColumn("MyColumnName#3", x => x.Prop3));
@@ -80,7 +83,7 @@ Result:
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example4.png)
 
 
-### Example 5: Additional sheets
+## Example 5: Additional sheets
 ```csharp
 var extraItems = Enumerable.Range(1, 10).Select(x => new
 {
@@ -100,7 +103,7 @@ Result:
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example5.png)
 
 
-### Example 6: Create from DataSet
+## Example 6: Create from DataSet
 ```csharp
 var dataSet = new DataSet();
 
@@ -125,7 +128,7 @@ Result:
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example6.png)
 
 
-### Example 7: Two-dimensional array
+## Example 7: Two-dimensional array
 ```csharp
 var matrix = new int[,]
 {
