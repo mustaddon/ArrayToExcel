@@ -1,5 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using System;
+﻿using System;
 
 namespace ArrayToExcel;
 
@@ -16,7 +15,7 @@ public class CellHyperlink(string link, string? text = null) : ICellValue
 
     static void Apply(Cell cell, string value)
     {
-        cell.CellFormula = new DocumentFormat.OpenXml.Spreadsheet.CellFormula(value);
+        cell.CellFormula = CellDefault.NormCellText(value);
         cell.StyleIndex = Styles.Hyperlink;
     }
 

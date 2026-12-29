@@ -1,5 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using System;
+﻿using System;
 
 namespace ArrayToExcel;
 
@@ -33,7 +32,7 @@ public class CellDate : ICellValue
 
     static void Apply(Cell cell, string value, bool dateOnly)
     {
-        cell.CellValue = new(value);
+        cell.CellValue = value;
         cell.DataType = CellValues.Date;
         cell.StyleIndex = dateOnly ? Styles.Date : Styles.DateTime;
     }

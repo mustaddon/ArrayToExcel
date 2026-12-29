@@ -1,11 +1,12 @@
 ﻿using ArrayToExcel._internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
+using System.Xml;
 
 namespace ArrayToExcel;
 
@@ -44,159 +45,370 @@ public class ExcelBuilder
     public static bool DefaultWrapText = false;
     public static bool DefaultDateOnly = false;
 
+    const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const string rns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const string ctns = "http://schemas.openxmlformats.org/package/2006/content-types";
+    const string relns = "http://schemas.openxmlformats.org/package/2006/relationships";
+
     static void CreateExcel(Stream stream, IEnumerable<SheetSchema> sheetSchemas)
     {
-        using var document = SpreadsheetDocument.Create(stream, SpreadsheetDocumentType.Workbook);
+        var schemas = sheetSchemas as List<SheetSchema> ?? sheetSchemas.ToList();
 
-        var workbookpart = document.AddWorkbookPart();
-        var workbook = workbookpart.Workbook = new();
-        var sheets = workbook.Sheets = new();
-        var definedNames = workbook.DefinedNames = new();
+        using var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
 
-        AddStyles(workbookpart);
+        var existNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sheetNames = new string[schemas.Count];
 
-        var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var sheetId = 0u;
-
-        foreach (var sheetSchema in sheetSchemas)
+        for (var i = 0; i < schemas.Count; i++)
         {
-            sheetId++;
-
-            var worksheetPart = workbookpart.AddNewPart<WorksheetPart>();
-
-            var sheet = new Sheet()
-            {
-                Id = workbookpart.GetIdOfPart(worksheetPart),
-                SheetId = sheetId,
-                Name = NormSheetName(sheetSchema.SheetName, sheetId, sheetNames),
-            };
-
-            sheetNames.Add(sheet.Name.Value ?? string.Empty);
-            sheets.AppendChild(sheet);
-
-            using (var writer = OpenXmlWriter.Create(worksheetPart))
-            {
-                writer.WriteStartElement(new Worksheet());
-                writer.WriteStartElement(new Columns());
-
-                if (sheetSchema.Columns.Count == 0)
-                {
-                    writer.WriteElement(new Column() { Min = 1, Max = 1, BestFit = true });
-                    writer.WriteEndElement();
-                    writer.WriteStartElement(new SheetData());
-                    writer.WriteEndElement();
-                    writer.WriteEndElement();
-                    continue;
-                }
-
-                foreach (var column in sheetSchema.Columns.Select((x, i) => new Column() { Min = (uint)(i + 1), Max = (uint)(i + 1), Width = x.Width, CustomWidth = true, BestFit = true }))
-                    writer.WriteElement(column);
-
-                writer.WriteEndElement();
-                writer.WriteStartElement(new SheetData());
-                foreach (var row in GetRows(sheetSchema))
-                    writer.WriteElement(row);
-                writer.WriteEndElement();
-
-                var lastColumn = GetColReference(sheetSchema.Columns.Count - 1);
-                writer.WriteElement(new AutoFilter() { Reference = $"A1:{lastColumn}1" });
-                writer.WriteEndElement();
-
-                definedNames.AppendChild(new DefinedName($"'{sheet.Name.Value!.Replace("'", "''")}'!$A$1:${lastColumn}$1") { Name = "_xlnm._FilterDatabase", LocalSheetId = sheetId - 1, Hidden = true });
-            }
+            sheetNames[i] = NormSheetName(schemas[i].SheetName, (uint)(i + 1), existNames);
+            existNames.Add(sheetNames[i]);
         }
 
-        workbook.Save();
+        WritePart(zip, "[Content_Types].xml", w => WriteContentTypes(w, schemas.Count));
+        WritePart(zip, "_rels/.rels", WriteRootRels);
+        WritePart(zip, "xl/workbook.xml", w => WriteWorkbook(w, schemas, sheetNames));
+        WritePart(zip, "xl/_rels/workbook.xml.rels", w => WriteWorkbookRels(w, schemas.Count));
+        WritePart(zip, "xl/styles.xml", WriteStyles);
+
+        for (var i = 0; i < schemas.Count; i++)
+            WritePart(zip, $"xl/worksheets/sheet{i + 1}.xml", w => WriteWorksheet(w, schemas[i]));
     }
 
-    static string NormSheetName(string? value, uint sheetId, HashSet<string> existNames)
+    static void WritePart(ZipArchive zip, string path, Action<XmlWriter> write)
     {
-        value = RegularExpressions.InvalidSheetNameChars().Replace(value ?? string.Empty, string.Empty).Trim().Trim('\'');
+        var entry = zip.CreateEntry(path, CompressionLevel.Optimal);
 
-        if (value.Length > _maxSheetName)
-            value = value.Substring(0, _maxSheetName).Trim();
-
-        if (string.IsNullOrWhiteSpace(value) || existNames.Contains(value))
+        using var stream = entry.Open();
+        using var writer = XmlWriter.Create(stream, new XmlWriterSettings
         {
-            var index = sheetId;
+            Encoding = new UTF8Encoding(false),
+            CloseOutput = false,
+        });
 
-            do
-            {
-                value = $"Sheet{index++}";
-            }
-            while (existNames.Contains(value));
+        writer.WriteStartDocument();
+        write(writer);
+        writer.WriteEndDocument();
+        writer.Flush();
+    }
+
+    static void WriteContentTypes(XmlWriter w, int sheetCount)
+    {
+        w.WriteStartElement("Types", ctns);
+
+        WriteContentTypeDefault(w, "xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml");
+        WriteContentTypeDefault(w, "rels", "application/vnd.openxmlformats-package.relationships+xml");
+
+        WriteContentTypeOverride(w, "/xl/styles.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml");
+
+        for (var i = 1; i <= sheetCount; i++)
+            WriteContentTypeOverride(w, $"/xl/worksheets/sheet{i}.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml");
+
+        w.WriteEndElement();
+    }
+
+    static void WriteContentTypeDefault(XmlWriter w, string extension, string contentType)
+    {
+        w.WriteStartElement("Default", ctns);
+        w.WriteAttributeString("Extension", extension);
+        w.WriteAttributeString("ContentType", contentType);
+        w.WriteEndElement();
+    }
+
+    static void WriteContentTypeOverride(XmlWriter w, string partName, string contentType)
+    {
+        w.WriteStartElement("Override", ctns);
+        w.WriteAttributeString("PartName", partName);
+        w.WriteAttributeString("ContentType", contentType);
+        w.WriteEndElement();
+    }
+
+    static void WriteRootRels(XmlWriter w)
+    {
+        w.WriteStartElement("Relationships", relns);
+
+        WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument", "/xl/workbook.xml", "R1");
+
+        w.WriteEndElement();
+    }
+
+    static void WriteWorkbookRels(XmlWriter w, int sheetCount)
+    {
+        w.WriteStartElement("Relationships", relns);
+
+        WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles", "/xl/styles.xml", "R1");
+
+        for (var i = 1; i <= sheetCount; i++)
+            WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet", $"/xl/worksheets/sheet{i}.xml", SheetRelId(i));
+
+        w.WriteEndElement();
+    }
+
+    static void WriteRelationship(XmlWriter w, string type, string target, string id)
+    {
+        w.WriteStartElement("Relationship", relns);
+        w.WriteAttributeString("Type", type);
+        w.WriteAttributeString("Target", target);
+        w.WriteAttributeString("Id", id);
+        w.WriteEndElement();
+    }
+
+    static string SheetRelId(int sheetIndex) => "R" + (sheetIndex + 1).ToString(CultureInfo.InvariantCulture);
+
+    static void WriteWorkbook(XmlWriter w, List<SheetSchema> schemas, string[] sheetNames)
+    {
+        w.WriteStartElement("workbook", ns);
+        w.WriteAttributeString("xmlns", "r", null, rns);
+
+        w.WriteStartElement("sheets", ns);
+
+        for (var i = 0; i < schemas.Count; i++)
+        {
+            w.WriteStartElement("sheet", ns);
+            w.WriteAttributeString("name", sheetNames[i]);
+            w.WriteAttributeString("sheetId", (i + 1).ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("r", "id", rns, SheetRelId(i + 1));
+            w.WriteEndElement();
         }
 
-        return value;
+        w.WriteEndElement();
+
+        w.WriteStartElement("definedNames", ns);
+
+        for (var i = 0; i < schemas.Count; i++)
+        {
+            if (schemas[i].Columns.Count == 0)
+                continue;
+
+            var lastColumn = GetColReference(schemas[i].Columns.Count - 1);
+
+            w.WriteStartElement("definedName", ns);
+            w.WriteAttributeString("name", "_xlnm._FilterDatabase");
+            w.WriteAttributeString("localSheetId", i.ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("hidden", "1");
+            w.WriteString($"'{sheetNames[i].Replace("'", "''")}'!$A$1:${lastColumn}$1");
+            w.WriteEndElement();
+        }
+
+        w.WriteEndElement();
+
+        w.WriteEndElement();
     }
 
-    static void AddStyles(WorkbookPart workbookPart)
+    static void WriteStyles(XmlWriter w)
     {
-        var stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
-        var stylesheet = stylesPart.Stylesheet = new();
+        w.WriteStartElement("styleSheet", ns);
+
+        // numbering formats
+        w.WriteStartElement("numFmts", ns);
+        w.WriteAttributeString("count", "1");
+        w.WriteStartElement("numFmt", ns);
+        w.WriteAttributeString("numFmtId", "3453");
+        w.WriteAttributeString("formatCode", "0.00%");
+        w.WriteEndElement();
+        w.WriteEndElement();
 
         // fonts
-        var fonts = stylesheet.Fonts = new();
-        fonts.AppendChild(new Font());
-        fonts.AppendChild(new Font(new Bold(), new Color() { Rgb = HexBinaryValue.FromString("FFFFFFFF") }));
-        fonts.AppendChild(new Font(new Underline(), new Color() { Theme = 10U }));
-        fonts.Count = (uint)fonts.ChildElements.Count;
+        w.WriteStartElement("fonts", ns);
+        w.WriteAttributeString("count", "3");
+
+        w.WriteStartElement("font", ns);
+        w.WriteEndElement();
+
+        w.WriteStartElement("font", ns);
+        w.WriteStartElement("b", ns);
+        w.WriteEndElement();
+        w.WriteStartElement("color", ns);
+        w.WriteAttributeString("rgb", "FFFFFFFF");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        w.WriteStartElement("font", ns);
+        w.WriteStartElement("u", ns);
+        w.WriteEndElement();
+        w.WriteStartElement("color", ns);
+        w.WriteAttributeString("theme", "10");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        w.WriteEndElement();
 
         // fills
-        var fills = stylesheet.Fills = new();
-        fills.AppendChild(new Fill { PatternFill = new PatternFill { PatternType = PatternValues.None } }); // required, reserved by Excel
-        fills.AppendChild(new Fill { PatternFill = new PatternFill { PatternType = PatternValues.Gray125 } }); // required, reserved by Excel
-        fills.AppendChild(new Fill
-        {
-            PatternFill = new PatternFill()
-            {
-                PatternType = PatternValues.Solid,
-                ForegroundColor = new ForegroundColor { Rgb = HexBinaryValue.FromString("FF4F81BD") },
-                BackgroundColor = new BackgroundColor { Indexed = 64 },
-            },
-        });
-        fills.Count = (uint)fills.ChildElements.Count;
+        w.WriteStartElement("fills", ns);
+        w.WriteAttributeString("count", "3");
+
+        w.WriteStartElement("fill", ns);
+        w.WriteStartElement("patternFill", ns);
+        w.WriteAttributeString("patternType", "none");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        w.WriteStartElement("fill", ns);
+        w.WriteStartElement("patternFill", ns);
+        w.WriteAttributeString("patternType", "gray125");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        w.WriteStartElement("fill", ns);
+        w.WriteStartElement("patternFill", ns);
+        w.WriteAttributeString("patternType", "solid");
+        w.WriteStartElement("fgColor", ns);
+        w.WriteAttributeString("rgb", "FF4F81BD");
+        w.WriteEndElement();
+        w.WriteStartElement("bgColor", ns);
+        w.WriteAttributeString("indexed", "64");
+        w.WriteEndElement();
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        w.WriteEndElement();
 
         // borders
-        var borders = stylesheet.Borders = new();
-        borders.AppendChild(new Border());
-        borders.Count = (uint)borders.ChildElements.Count;
-
-        // NumberingFormats
-        //uint iExcelIndex = 164;
-        var numberingFormats = stylesheet.NumberingFormats = new NumberingFormats();
-        numberingFormats.AddChild(new NumberingFormat { NumberFormatId = 3453, FormatCode = "0.00%" });
-        numberingFormats.Count = (uint)numberingFormats.ChildElements.Count;
+        w.WriteStartElement("borders", ns);
+        w.WriteAttributeString("count", "1");
+        w.WriteStartElement("border", ns);
+        w.WriteEndElement();
+        w.WriteEndElement();
 
         // cell style formats
-        stylesheet.CellStyleFormats = new();
-        stylesheet.CellStyleFormats.AppendChild(new CellFormat());
-        stylesheet.CellStyleFormats.Count = 1;
+        w.WriteStartElement("cellStyleXfs", ns);
+        w.WriteAttributeString("count", "1");
+        w.WriteStartElement("xf", ns);
+        w.WriteEndElement();
+        w.WriteEndElement();
 
-        // cell styles
-        var cellFormats = stylesheet.CellFormats = new();
-        cellFormats.AppendChild(new CellFormat());
-        // header style
-        cellFormats.AppendChild(new CellFormat { FormatId = 0, FontId = 1, BorderId = 0, FillId = 2, ApplyFill = true }).AppendChild(new Alignment { Horizontal = HorizontalAlignmentValues.Left, Vertical = VerticalAlignmentValues.Center, WrapText = false });
-        // default style
-        cellFormats.AppendChild(new CellFormat()).AppendChild(new Alignment() { Vertical = VerticalAlignmentValues.Top, WrapText = false });
-        // wraptext style
-        cellFormats.AppendChild(new CellFormat()).AppendChild(new Alignment() { Vertical = VerticalAlignmentValues.Top, WrapText = true });
-        // date style
-        cellFormats.AppendChild(new CellFormat { ApplyNumberFormat = true, NumberFormatId = 14, FormatId = 0, FontId = 0, BorderId = 0, FillId = 0, ApplyFill = true }).AppendChild(new Alignment { Vertical = VerticalAlignmentValues.Top });
-        // datetime style
-        cellFormats.AppendChild(new CellFormat { ApplyNumberFormat = true, NumberFormatId = 22, FormatId = 0, FontId = 0, BorderId = 0, FillId = 0, ApplyFill = true }).AppendChild(new Alignment { Vertical = VerticalAlignmentValues.Top });
-        // hyperlink style
-        cellFormats.AppendChild(new CellFormat { FormatId = 0, FontId = 2 }).AppendChild(new Alignment() { Vertical = VerticalAlignmentValues.Top });
-        // percentage style
-        cellFormats.AppendChild(new CellFormat { NumberFormatId = 3453 }).AppendChild(new Alignment() { Vertical = VerticalAlignmentValues.Top });
+        // cell formats
+        w.WriteStartElement("cellXfs", ns);
+        w.WriteAttributeString("count", "8");
 
-        cellFormats.Count = (uint)cellFormats.ChildElements.Count;
+        // 0 - reserved
+        w.WriteStartElement("xf", ns);
+        w.WriteEndElement();
 
-        //stylesheet.Save();
+        // 1 - header
+        w.WriteStartElement("xf", ns);
+        w.WriteAttributeString("fontId", "1");
+        w.WriteAttributeString("fillId", "2");
+        w.WriteAttributeString("borderId", "0");
+        w.WriteAttributeString("xfId", "0");
+        w.WriteAttributeString("applyFill", "1");
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("horizontal", "left");
+        w.WriteAttributeString("vertical", "center");
+        w.WriteAttributeString("wrapText", "0");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        // 2 - default
+        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("vertical", "top");
+        w.WriteAttributeString("wrapText", "0");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        // 3 - wraptext
+        w.WriteStartElement("xf", ns);
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("vertical", "top");
+        w.WriteAttributeString("wrapText", "1");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        // 4 - date
+        w.WriteStartElement("xf", ns);
+        w.WriteAttributeString("numFmtId", "14");
+        w.WriteAttributeString("fontId", "0");
+        w.WriteAttributeString("fillId", "0");
+        w.WriteAttributeString("borderId", "0");
+        w.WriteAttributeString("xfId", "0");
+        w.WriteAttributeString("applyNumberFormat", "1");
+        w.WriteAttributeString("applyFill", "1");
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("vertical", "top");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        // 5 - datetime
+        w.WriteStartElement("xf", ns);
+        w.WriteAttributeString("numFmtId", "22");
+        w.WriteAttributeString("fontId", "0");
+        w.WriteAttributeString("fillId", "0");
+        w.WriteAttributeString("borderId", "0");
+        w.WriteAttributeString("xfId", "0");
+        w.WriteAttributeString("applyNumberFormat", "1");
+        w.WriteAttributeString("applyFill", "1");
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("vertical", "top");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        // 6 - hyperlink
+        w.WriteStartElement("xf", ns);
+        w.WriteAttributeString("fontId", "2");
+        w.WriteAttributeString("xfId", "0");
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("vertical", "top");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        // 7 - percentage
+        w.WriteStartElement("xf", ns);
+        w.WriteAttributeString("numFmtId", "3453");
+        w.WriteStartElement("alignment", ns);
+        w.WriteAttributeString("vertical", "top");
+        w.WriteEndElement();
+        w.WriteEndElement();
+
+        w.WriteEndElement();
+
+        w.WriteEndElement();
     }
 
-    static IEnumerable<Row> GetRows(SheetSchema sheetSchema)
+    static void WriteWorksheet(XmlWriter w, SheetSchema sheetSchema)
+    {
+        w.WriteStartElement("worksheet", ns);
+        w.WriteStartElement("cols", ns);
+
+        if (sheetSchema.Columns.Count == 0)
+        {
+            w.WriteStartElement("col", ns);
+            w.WriteAttributeString("min", "1");
+            w.WriteAttributeString("max", "1");
+            w.WriteAttributeString("bestFit", "1");
+            w.WriteEndElement();
+
+            w.WriteEndElement();
+            w.WriteStartElement("sheetData", ns);
+            w.WriteEndElement();
+            w.WriteEndElement();
+            return;
+        }
+
+        for (var i = 0; i < sheetSchema.Columns.Count; i++)
+        {
+            w.WriteStartElement("col", ns);
+            w.WriteAttributeString("min", (i + 1).ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("max", (i + 1).ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("width", sheetSchema.Columns[i].Width.ToString(CultureInfo.InvariantCulture));
+            w.WriteAttributeString("bestFit", "1");
+            w.WriteAttributeString("customWidth", "1");
+            w.WriteEndElement();
+        }
+
+        w.WriteEndElement();
+
+        WriteSheetData(w, sheetSchema);
+
+        var lastColumn = GetColReference(sheetSchema.Columns.Count - 1);
+        w.WriteStartElement("autoFilter", ns);
+        w.WriteAttributeString("ref", $"A1:{lastColumn}1");
+        w.WriteEndElement();
+
+        w.WriteEndElement();
+    }
+
+    static void WriteSheetData(XmlWriter w, SheetSchema sheetSchema)
     {
         var settings = new SheetSettings
         {
@@ -205,28 +417,84 @@ public class ExcelBuilder
         };
         var columns = sheetSchema.Columns;
 
-        var headerRow = new Row() { RowIndex = 1 };
+        w.WriteStartElement("sheetData", ns);
 
-        headerRow.Append(columns.Select((x, i) => new Cell
-        {
-            CellReference = GetColReference(i) + "1",
-            CellValue = new CellValue(CellDefault.NormCellText(x.Name)),
-            DataType = CellValues.String,
-            StyleIndex = Styles.Header,
-        }));
+        w.WriteStartElement("row", ns);
+        w.WriteAttributeString("r", "1");
 
-        yield return headerRow;
+        for (var j = 0; j < columns.Count; j++)
+            WriteCell(w, new Cell
+            {
+                CellReference = GetColReference(j) + "1",
+                CellValue = CellDefault.NormCellText(columns[j].Name),
+                DataType = CellValues.String,
+                StyleIndex = Styles.Header,
+            });
+
+        w.WriteEndElement();
 
         var i = 1u;
         foreach (var item in sheetSchema.Items)
         {
-            var row = new Row() { RowIndex = ++i };
-            row.Append(columns.Select((x, j) => GetCell(i, GetColReference(j) + i, x.Value?.Invoke(item), settings)));
-            yield return row;
+            i++;
+            var rowReference = i.ToString(CultureInfo.InvariantCulture);
+
+            w.WriteStartElement("row", ns);
+            w.WriteAttributeString("r", rowReference);
+
+            for (var j = 0; j < columns.Count; j++)
+                WriteCell(w, GetCell(i, GetColReference(j) + rowReference, columns[j].Value?.Invoke(item), settings));
+
+            w.WriteEndElement();
         }
+
+        w.WriteEndElement();
     }
 
-    static Cell GetCell(uint rowIndex, string? cellReference, object? value, SheetSettings settings)
+    static void WriteCell(XmlWriter w, Cell cell)
+    {
+        w.WriteStartElement("c", ns);
+        w.WriteAttributeString("r", cell.CellReference);
+        w.WriteAttributeString("s", cell.StyleIndex.ToString(CultureInfo.InvariantCulture));
+
+        if (cell.DataType == CellValues.Boolean)
+            w.WriteAttributeString("t", "b");
+        else if (cell.DataType == CellValues.Number)
+            w.WriteAttributeString("t", "n");
+        else if (cell.DataType == CellValues.String)
+            w.WriteAttributeString("t", "str");
+        else if (cell.DataType == CellValues.Date)
+            w.WriteAttributeString("t", "d");
+        else if (cell.DataType == CellValues.InlineString)
+            w.WriteAttributeString("t", "inlineStr");
+
+        if (cell.CellFormula != null)
+        {
+            w.WriteStartElement("f", ns);
+            w.WriteString(cell.CellFormula);
+            w.WriteEndElement();
+        }
+
+        if (cell.DataType == CellValues.InlineString)
+        {
+            w.WriteStartElement("is", ns);
+            w.WriteStartElement("t", ns);
+            w.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
+            w.WriteString(cell.InlineString ?? string.Empty);
+            w.WriteEndElement();
+            w.WriteEndElement();
+        }
+        else if (cell.CellValue != null)
+        {
+            w.WriteStartElement("v", ns);
+            w.WriteString(cell.CellValue);
+            w.WriteEndElement();
+        }
+
+        w.WriteEndElement();
+    }
+
+    static Cell GetCell(uint rowIndex, string cellReference, object? value, SheetSettings settings)
     {
         var cell = new Cell { CellReference = cellReference };
 
@@ -248,6 +516,27 @@ public class ExcelBuilder
             CellDefault.Apply(cell, value);
 
         return cell;
+    }
+
+    static string NormSheetName(string? value, uint sheetId, HashSet<string> existNames)
+    {
+        value = RegularExpressions.InvalidSheetNameChars().Replace(value ?? string.Empty, string.Empty).Trim().Trim('\'');
+
+        if (value.Length > _maxSheetName)
+            value = value.Substring(0, _maxSheetName).Trim();
+
+        if (string.IsNullOrWhiteSpace(value) || existNames.Contains(value))
+        {
+            var index = sheetId;
+
+            do
+            {
+                value = $"Sheet{index++}";
+            }
+            while (existNames.Contains(value));
+        }
+
+        return value;
     }
 
     static string GetColReference(int index)

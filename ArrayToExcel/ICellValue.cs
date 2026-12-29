@@ -1,6 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public interface ICellValue
 {

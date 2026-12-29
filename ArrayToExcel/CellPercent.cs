@@ -1,6 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-
-namespace ArrayToExcel;
+﻿namespace ArrayToExcel;
 
 public class CellPercent(object? value) : CellDefault(value)
 {

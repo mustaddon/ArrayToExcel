@@ -1,5 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using System.Globalization;
+﻿using System.Globalization;
 using System;
 using System.Numerics;
 using ArrayToExcel._internal;
@@ -18,20 +17,20 @@ public class CellDefault(object? value) : ICellValue
         cell.StyleIndex = Styles.Default;
     }
 
-    static CellValue GetCellValue(object? value)
+    static string GetCellValue(object? value)
     {
-        if (value == null) return new();
+        if (value == null) return string.Empty;
 
         if (value is bool boolVal)
-            return new(_boolVals[boolVal ? 1 : 0]);
+            return _boolVals[boolVal ? 1 : 0];
 
         if (TryFormatNonFinite(value, out var nonFinite))
-            return new(NormCellText(nonFinite));
+            return NormCellText(nonFinite);
 
         if (_numericTypes.Contains(value.GetType()) && value is IFormattable formattable)
-            return new(formattable.ToString(null, _cultureInfo));
+            return formattable.ToString(null, _cultureInfo) ?? string.Empty;
 
-        return new(NormCellText(value.ToString()!));
+        return NormCellText(value.ToString()!);
     }
 
     static bool TryFormatNonFinite(object value, out string text)
