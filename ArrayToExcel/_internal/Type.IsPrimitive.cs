@@ -26,7 +26,7 @@ internal static partial class TypeExt
         typeof(float),
         typeof(double),
         typeof(decimal),
-        typeof(System.Numerics.BigInteger),
+        typeof(BigInteger),
         typeof(DateTime),
         typeof(DateTimeOffset),
         typeof(TimeSpan),

@@ -147,4 +147,6 @@ Result:
 
 ![](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example7.png)
 
-[Example.ConsoleApp](https://github.com/mustaddon/ArrayToExcel/tree/master/Examples/Example.ConsoleApp/Program.cs)
+## Example application
+
+A runnable console example is available at [ExampleApp/Program.cs](https://github.com/mustaddon/ArrayToExcel/tree/master/Examples/Example.ConsoleApp/Program.cs)

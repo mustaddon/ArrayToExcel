@@ -39,7 +39,7 @@ class Program
         var items = Enumerable.Range(1, 100).Select(x => new
         {
             String = "a: text text text, \nb: text text text !!! ",
-            WrapText = new CellText("1) text text text; \n2) text text text", true),
+            WrapText = new CellText("1) text text text; \n2) text text text", wrapText: true),
             Uri = new Uri($"https://www.google.com/search?q={x}"),
             Hyperlink = new CellHyperlink($"https://www.google.com/search?q={x}", $"link_{x}"),
             Formula = new CellFormula(row => $"L{row}+P{row}"),
@@ -261,6 +261,7 @@ class Program
         using var stream = File.Create($@"..\{nameof(Test2DimArray)}.xlsx");
         
         items.ToExcel(stream, sb => sb
+            // extra sheet
             .AddSheet(new byte[,]
             {
                 { 01, 02, 03, 04 },
@@ -275,7 +276,7 @@ class Program
         using var stream = File.Create($@"..\{nameof(TestObject)}.xlsx");
         
         SomeItems.AsEnumerable<object>().ToExcel(stream, s => s
-             // extra sheet
+            // extra sheet
             .AddSheet(SomeItems.AsEnumerable<object>().Skip(3)));
     }
 }
