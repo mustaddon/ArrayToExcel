@@ -466,6 +466,8 @@ public class ExcelBuilder
             w.WriteAttributeString("t", "d");
         else if (cell.DataType == CellValues.InlineString)
             w.WriteAttributeString("t", "inlineStr");
+        else if (cell.DataType == CellValues.Error)
+            w.WriteAttributeString("t", "e");
 
         if (cell.CellFormula != null)
         {
@@ -483,7 +485,7 @@ public class ExcelBuilder
             w.WriteEndElement();
             w.WriteEndElement();
         }
-        else if (cell.CellValue != null)
+        else if (!string.IsNullOrEmpty(cell.CellValue))
         {
             w.WriteStartElement("v", _ns);
 

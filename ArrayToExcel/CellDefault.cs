@@ -13,7 +13,8 @@ public class CellDefault(object? value) : ICellValue
 
     static string GetCellValue(object? value)
     {
-        if (value == null) return string.Empty;
+        if (value == null) 
+            return string.Empty;
 
         if (value is bool boolVal)
             return _boolVals[boolVal ? 1 : 0];
@@ -27,19 +28,22 @@ public class CellDefault(object? value) : ICellValue
         return NormCellText(value.ToString()!);
     }
 
+    const string _excelNaN = "#NUM!";
+    const string _excelInfinity = "#DIV/0!";
+
     static bool TryFormatNonFinite(object value, out string text)
     {
         switch (value)
         {
             case double d when double.IsNaN(d) || double.IsInfinity(d):
-                text = double.IsNaN(d) ? "NaN" : d > 0 ? "Infinity" : "-Infinity";
+                text = double.IsNaN(d) ? _excelNaN : _excelInfinity; // d > 0 ? "Infinity" : "-Infinity";
                 return true;
             case float f when float.IsNaN(f) || float.IsInfinity(f):
-                text = float.IsNaN(f) ? "NaN" : f > 0 ? "Infinity" : "-Infinity";
+                text = float.IsNaN(f) ? _excelNaN : _excelInfinity; // f > 0 ? "Infinity" : "-Infinity";
                 return true;
 #if NET6_0_OR_GREATER
             case Half h when Half.IsNaN(h) || Half.IsInfinity(h):
-                text = Half.IsNaN(h) ? "NaN" : Half.IsNegative(h) ? "-Infinity" : "Infinity";
+                text = Half.IsNaN(h) ? _excelNaN : _excelInfinity; // Half.IsNegative(h) ? "-Infinity" : "Infinity";
                 return true;
 #endif
             default:
@@ -57,13 +61,13 @@ public class CellDefault(object? value) : ICellValue
     static CellValues GetCellType(object? value)
     {
         if (value == null)
-            return CellValues.String;
+            return CellValues.None;
 
         if (value is bool)
             return CellValues.Boolean;
 
         if (TryFormatNonFinite(value, out _))
-            return CellValues.String;
+            return CellValues.Error;
 
         if (_numericTypes.Contains(value.GetType()))
             return CellValues.Number;

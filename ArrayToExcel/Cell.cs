@@ -12,9 +12,11 @@ public sealed class Cell
 
 public enum CellValues
 {
+    None,
     Boolean,
     Number,
     String,
     InlineString,
     Date,
+    Error,
 }
