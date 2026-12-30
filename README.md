@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mustaddon/ArrayToExcel/blob/master/LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#)
 
-Lightweight, zero-dependency .NET library for exporting arrays, collections, dictionaries to `.xlsx` workbooks.
+Lightweight, zero-dependency .NET library for exporting arrays, collections and dictionaries to `.xlsx` workbooks.
 
 ## Features
 
@@ -32,7 +32,7 @@ using ArrayToExcel;
 
 var items = Enumerable.Range(1, 10).Select(x => new
 {
-    Prop1 = \$"Text #{x}",
+    Prop1 = $"Text #{x}",
     Prop2 = x * 1000,
     Prop3 = new DateOnly(2021, 11, 6).AddDays(-x),
 });
@@ -67,7 +67,6 @@ items.ToExcel(stream, schema => schema
 ![Example 2 output](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example2.png)
 
 [Download example2.xlsx](https://github.com/mustaddon/ArrayToExcel/raw/master/Examples/example2.xlsx)
-
 
 ### 3. Sort columns
 
@@ -150,7 +149,7 @@ var matrix = new int[,]
 };
 
 matrix.ToExcel(stream, schema => schema
-    .AddColumn("Sum", x => new CellFormula((row,col) => $"A{row}+B{row}+C{row}")));
+    .AddColumn("Sum", x => new CellFormula((row, col) => $"A{row}+B{row}+C{row}")));
 ```
 
 ![Example 7 output](https://raw.githubusercontent.com/mustaddon/ArrayToExcel/master/Examples/example7.png)
