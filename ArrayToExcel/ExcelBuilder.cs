@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Xml;
 
 namespace ArrayToExcel;
@@ -365,6 +364,9 @@ public class ExcelBuilder
     static void WriteWorksheet(XmlWriter w, SheetSchema sheetSchema)
     {
         w.WriteStartElement("worksheet", _ns);
+        w.WriteStartElement("sheetFormatPr", _ns);
+        w.WriteAttributeString("defaultRowHeight", "15");
+        w.WriteEndElement();
         w.WriteStartElement("cols", _ns);
 
         if (sheetSchema.Columns.Count == 0)
@@ -484,6 +486,10 @@ public class ExcelBuilder
         else if (cell.CellValue != null)
         {
             w.WriteStartElement("v", _ns);
+
+            if (cell.DataType == CellValues.String)
+                w.WriteAttributeString("xml", "space", "http://www.w3.org/XML/1998/namespace", "preserve");
+
             w.WriteString(cell.CellValue);
             w.WriteEndElement();
         }

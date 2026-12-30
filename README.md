@@ -1,7 +1,7 @@
 # ArrayToExcel
 
 [![NuGet](https://img.shields.io/nuget/v/ArrayToExcel.svg)](https://www.nuget.org/packages/ArrayToExcel)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mustaddon/ArrayToExcel/blob/main/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mustaddon/ArrayToExcel/blob/master/LICENSE)
 [![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen.svg)](#)
 
 Lightweight .NET library for exporting arrays, collections, lists to XLSX workbooks.
@@ -31,7 +31,7 @@ var items = Enumerable.Range(1, 10).Select(x => new
     Prop3 = new DateOnly(2021, 11, 6).AddDays(-x),
 });
 
-var excel = items.ToExcel();
+byte[] excel = items.ToExcel();
 ```
 Result:
 [example1.xlsx](https://github.com/mustaddon/ArrayToExcel/raw/master/Examples/example1.xlsx)
@@ -44,13 +44,13 @@ Result:
 using var stream = File.Create("export.xlsx");
 items.ToExcel(stream);
 ```
-
-Rows are written incrementally to the stream, avoiding buffering the entire worksheet in memory.
+> [!NOTE]
+> Rows are written incrementally to the stream, avoiding buffering the entire worksheet in memory.
 
 
 ## Example 2: Rename sheet and columns
 ```csharp
-var excel = items.ToExcel(schema => schema
+items.ToExcel(stream, schema => schema
     .SheetName("Example name")
     .ColumnName(m => m.Name.Replace("Prop", "Column #")));
 ```
@@ -62,7 +62,7 @@ Result:
 
 ## Example 3: Sort columns
 ```csharp
-var excel = items.ToExcel(schema => schema
+items.ToExcel(stream, schema => schema
     .SortColumns(m => m.Name, desc: true));
 ```
 Result:
@@ -73,7 +73,7 @@ Result:
 
 ## Example 4: Custom column's mapping
 ```csharp
-var excel = items.ToExcel(schema => schema
+items.ToExcel(stream, schema => schema
     .ClearColumns()
     .AddColumn("MyColumnName#1", x => new CellHyperlink($"https://www.google.com/search?q={x.Prop1}", x.Prop1))
     .AddColumn("MyColumnName#2", x => $"test:{x.Prop2}")
@@ -95,7 +95,7 @@ var extraItems = Enumerable.Range(1, 10).Select(x => new
     ExtraListProp4 = x * 1000,
 });
 
-var excel = items.ToExcel(schema => schema
+items.ToExcel(stream, schema => schema
     .SheetName("Main")
     .AddSheet(extraItems));
 ```
@@ -122,7 +122,7 @@ for (var i = 1; i <= 3; i++)
         table.Rows.Add($"Text #{x}", x * 1000, DateTime.Now.AddDays(-x));
 }
 
-var excel = dataSet.ToExcel();
+dataSet.ToExcel(stream);
 ```
 Result:
 [example6.xlsx](https://github.com/mustaddon/ArrayToExcel/raw/master/Examples/example6.xlsx)
@@ -139,7 +139,7 @@ var matrix = new int[,]
     { 21, 22, 23 },
 };
 
-var excel = matrix.ToExcel(schema => schema
+matrix.ToExcel(stream, schema => schema
     .AddColumn("Sum", x => new CellFormula((row,col) => $"A{row}+B{row}+C{row}")));
 ```
 Result:

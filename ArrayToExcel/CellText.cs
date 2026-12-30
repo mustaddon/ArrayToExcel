@@ -6,9 +6,17 @@ public class CellText(string? value, bool wrapText = false) : ICellValue
 
     internal static void Apply(Cell cell, string value, bool wrapText)
     {
-        cell.InlineString = CellDefault.NormCellText(value);
-        cell.CellValue = null;
-        cell.DataType = CellValues.InlineString;
-        cell.StyleIndex = wrapText ? Styles.WrapText : Styles.Default;
+        if (wrapText)
+        {
+            cell.CellValue = CellDefault.NormCellText(value);
+            cell.DataType = CellValues.String;
+            cell.StyleIndex = Styles.WrapText;
+        }
+        else
+        {
+            cell.InlineString = CellDefault.NormCellText(value);
+            cell.DataType = CellValues.InlineString;
+            cell.StyleIndex = Styles.Default;
+        }
     }
 }

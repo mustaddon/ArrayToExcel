@@ -38,11 +38,11 @@ class Program
     {
         var items = Enumerable.Range(1, 100).Select(x => new
         {
-            String = "1) text text text; \n2) text text text !!!",
+            String = "a: text text text, \nb: text text text !!! ",
             WrapText = new CellText("1) text text text; \n2) text text text", true),
             Uri = new Uri($"https://www.google.com/search?q={x}"),
             Hyperlink = new CellHyperlink($"https://www.google.com/search?q={x}", $"link_{x}"),
-            Formula = new CellFormula(row => $"L{row}+O{row}"),
+            Formula = new CellFormula(row => $"L{row}+P{row}"),
             Percent = new CellPercent(1d / x),
             DateOnly = DateOnly.FromDateTime(DateTime.Today.AddDays(-x)),
             DateTime = DateTime.Now.AddDays(-x),
@@ -52,7 +52,7 @@ class Program
             Int = -x * 100,
             Uint = (uint)x * 100,
             Long = (long)x * 100,
-            Double = 1.1d + x,
+            Double = x == 1 ? double.NaN : (x == 2 ? double.PositiveInfinity :  (x == 3 ? double.NegativeInfinity :  1.1d + x)),
             Float = 1.1f + x,
             Decimal = 1.1m + x,
         });
@@ -83,7 +83,7 @@ class Program
     // default settings
     static void Example1()
     {
-        var excel = SomeItems.ToExcel();
+        byte[] excel = SomeItems.ToExcel();
 
         File.WriteAllBytes($@"..\..\..\..\{nameof(Example1)}.xlsx".ToLower(), excel);
     }
@@ -91,32 +91,32 @@ class Program
     // rename sheet and columns
     static void Example2()
     {
-        var excel = SomeItems.ToExcel(schema => schema
+        using var stream = File.Create($@"..\..\..\..\{nameof(Example2)}.xlsx".ToLower());
+
+        SomeItems.ToExcel(stream, schema => schema
             .SheetName("Example name")
             .ColumnName(m => m.Name.Replace("Prop", "Column #")));
-
-        File.WriteAllBytes($@"..\..\..\..\{nameof(Example2)}.xlsx".ToLower(), excel);
     }
 
     // sort columns
     static void Example3()
     {
-        var excel = SomeItems.ToExcel(schema => schema
+        using var stream = File.Create($@"..\..\..\..\{nameof(Example3)}.xlsx".ToLower());
+        
+        SomeItems.ToExcel(stream, schema => schema
             .SortColumns(m => m.Name, desc: true));
-
-        File.WriteAllBytes($@"..\..\..\..\{nameof(Example3)}.xlsx".ToLower(), excel);
     }
 
     // custom column's mapping
     static void Example4()
     {
-        var excel = SomeItems.ToExcel(schema => schema
+        using var stream = File.Create($@"..\..\..\..\{nameof(Example4)}.xlsx".ToLower());
+        
+        SomeItems.ToExcel(stream, schema => schema
             .ClearColumns()
             .AddColumn("MyColumnName#1", x => new CellHyperlink($"https://www.google.com/search?q={x.Prop1}", x.Prop1))
             .AddColumn("MyColumnName#2", x => $"test:{x.Prop2}")
             .AddColumn("MyColumnName#3", x => x.Prop3));
-
-        File.WriteAllBytes($@"..\..\..\..\{nameof(Example4)}.xlsx".ToLower(), excel);
     }
 
     // additional sheets
@@ -129,12 +129,12 @@ class Program
             ExtraListProp3 = x * 100,
             ExtraListProp4 = x * 1000,
         });
-
-        var excel = SomeItems.ToExcel(schema => schema
+        
+        using var stream = File.Create($@"..\..\..\..\{nameof(Example5)}.xlsx".ToLower());
+        
+        SomeItems.ToExcel(stream, schema => schema
             .SheetName("Main")
             .AddSheet(extraItems));
-
-        File.WriteAllBytes($@"..\..\..\..\{nameof(Example5)}.xlsx".ToLower(), excel);
     }
 
     // DataSet
@@ -155,9 +155,9 @@ class Program
                 table.Rows.Add($"Text #{x}", x * 1000, DateTime.Now.AddDays(-x));
         }
 
-        var excel = dataSet.ToExcel();
-
-        File.WriteAllBytes($@"..\..\..\..\{nameof(Example6)}.xlsx".ToLower(), excel);
+        using var stream = File.Create($@"..\..\..\..\{nameof(Example6)}.xlsx".ToLower());
+        
+        dataSet.ToExcel(stream);
     }
 
     // 2 dim array
@@ -170,9 +170,9 @@ class Program
             { 21, 22, 23 },
         };
 
-        using var file = File.Create($@"..\..\..\..\{nameof(Example7)}.xlsx".ToLower());
+        using var stream = File.Create($@"..\..\..\..\{nameof(Example7)}.xlsx".ToLower());
         
-        matrix.ToExcel(file, schema => schema
+        matrix.ToExcel(stream, schema => schema
             .AddColumn("Sum", x => new CellFormula((row,col) => $"A{row}+B{row}+C{row}")));
     }
 
@@ -186,10 +186,10 @@ class Program
             { "Column #3", DateTime.Now.AddDays(-x) },
         });
 
-        var excel = items.ToExcel(s => s
+        using var stream = File.Create($@"..\{nameof(TestDictionary)}.xlsx");
+        
+        items.ToExcel(stream, s => s
             .AddSheet(items.Skip(10))); // extra sheet
-
-        File.WriteAllBytes($@"..\{nameof(TestDictionary)}.xlsx".ToLower(), excel);
     }
 
     // list of expandos 
@@ -205,10 +205,10 @@ class Program
             return item;
         });
 
-        var excel = items.ToExcel(s => s
+        using var stream = File.Create($@"..\{nameof(TestExpandoObject)}.xlsx");
+        
+        items.ToExcel(stream, s => s
             .AddSheet(items.Skip(10))); // extra sheet
-
-        File.WriteAllBytes($@"..\{nameof(TestExpandoObject)}.xlsx", excel);
     }
 
     // list of hashtables
@@ -225,10 +225,10 @@ class Program
             return item;
         });
 
-        var excel = items.ToExcel(s => s
+        using var stream = File.Create($@"..\{nameof(TestHashtable)}.xlsx");
+        
+        items.ToExcel(stream, s => s
             .AddSheet(items.Skip(10))); // extra sheet
-
-        File.WriteAllBytes($@"..\{nameof(TestHashtable)}.xlsx", excel);
     }
 
     // DataTable
@@ -243,11 +243,11 @@ class Program
         for (var x = 1; x <= 100; x++)
             table.Rows.Add($"Text #{x}", x * 1000, DateTime.Now.AddDays(-x));
 
-        var excel = table.ToExcel(s => s
+        using var stream = File.Create($@"..\{nameof(TestDataTable)}.xlsx");
+        
+        table.ToExcel(stream, s => s
             .AddSheet(table, ss => ss.SheetName("Table2"))
             .AddSheet(SomeItems));
-
-        File.WriteAllBytes($@"..\{nameof(TestDataTable)}.xlsx", excel);
     }
 
     // 2 dim array
@@ -258,9 +258,9 @@ class Program
             for(var j=0; j<items.GetLength(1); j++)
                 items[i,j] = i*items.GetLength(1)+j;
 
-        using var file = File.Create($@"..\{nameof(Test2DimArray)}.xlsx");
+        using var stream = File.Create($@"..\{nameof(Test2DimArray)}.xlsx");
         
-        items.ToExcel(file, sb => sb
+        items.ToExcel(stream, sb => sb
             .AddSheet(new byte[,]
             {
                 { 01, 02, 03, 04 },
@@ -272,9 +272,10 @@ class Program
     // list of objects
     static void TestObject()
     {
-        var excel = SomeItems.AsEnumerable<object>().ToExcel(s => s
-            .AddSheet(SomeItems.AsEnumerable<object>().Skip(3))); // extra sheet
-
-        File.WriteAllBytes($@"..\{nameof(TestObject)}.xlsx", excel);
+        using var stream = File.Create($@"..\{nameof(TestObject)}.xlsx");
+        
+        SomeItems.AsEnumerable<object>().ToExcel(stream, s => s
+             // extra sheet
+            .AddSheet(SomeItems.AsEnumerable<object>().Skip(3)));
     }
 }
