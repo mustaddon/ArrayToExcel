@@ -22,6 +22,8 @@ public static partial class Extensions
 
     public static SchemaBuilder<T> AddSheet<T>(this SchemaBuilder<T> builder, DataTable dataTable, Action<SchemaBuilder<DataRow>>? schema = null)
     {
+        if(dataTable == null) throw new ArgumentNullException(nameof(dataTable));
+
         return builder.AddSheet(dataTable.Rows.AsEnumerable(), DataTableSchema(dataTable, schema));
     }
 

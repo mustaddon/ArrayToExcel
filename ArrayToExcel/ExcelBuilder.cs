@@ -84,9 +84,10 @@ public class ExcelBuilder
     {
         w.WriteStartElement("Types", _ctns);
 
-        WriteContentTypeDefault(w, "xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml");
+        WriteContentTypeDefault(w, "xml", "application/xml");
         WriteContentTypeDefault(w, "rels", "application/vnd.openxmlformats-package.relationships+xml");
 
+        WriteContentTypeOverride(w, "/xl/workbook.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml");
         WriteContentTypeOverride(w, "/xl/styles.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml");
 
         for (var i = 1; i <= sheetCount; i++)
@@ -115,7 +116,7 @@ public class ExcelBuilder
     {
         w.WriteStartElement("Relationships", _relns);
 
-        WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument", "/xl/workbook.xml", "R1");
+        WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument", "xl/workbook.xml", "R1");
 
         w.WriteEndElement();
     }
@@ -124,10 +125,10 @@ public class ExcelBuilder
     {
         w.WriteStartElement("Relationships", _relns);
 
-        WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles", "/xl/styles.xml", "R1");
+        WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles", "styles.xml", "R1");
 
         for (var i = 1; i <= sheetCount; i++)
-            WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet", $"/xl/worksheets/sheet{i}.xml", SheetRelId(i));
+            WriteRelationship(w, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet", $"worksheets/sheet{i}.xml", SheetRelId(i));
 
         w.WriteEndElement();
     }
