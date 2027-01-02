@@ -12,12 +12,12 @@
     <Version>3.0.0</Version>
     <Company></Company>
     <Authors>Leonid Salavatov</Authors>
-    <Copyright>Leonid Salavatov 2026</Copyright>
+    <Copyright>Leonid Salavatov 2027</Copyright>
     <PackageId>ArrayToExcel</PackageId>
     <Product>ArrayToExcel</Product>
     <Title>ArrayToExcel</Title>
     <Description>Lightweight library for exporting arrays, collections, lists to XLSX workbooks.</Description>
-    <PackageTags>excel xlsx array2excel arraytoexcel array list dataset datatable convert map mapping</PackageTags>
+    <PackageTags>excel xlsx export-to-excel array datatable dataset ienumerable collection csharp dotnet spreadsheet openxml</PackageTags>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageProjectUrl>https://github.com/mustaddon/ArrayToExcel</PackageProjectUrl>
     <RepositoryUrl>https://github.com/mustaddon/ArrayToExcel</RepositoryUrl>
